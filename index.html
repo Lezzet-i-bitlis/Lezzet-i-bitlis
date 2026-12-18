@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
 h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-height:1.1}
-main{max-width:680px;margin:0 auto;padding:0 16px 170px}
+main{max-width:680px;margin:0 auto;padding:0 16px 100px}
 .hero{background:var(--ac);color:var(--ax);margin:0 -16px 14px;padding:26px 16px 20px;border-radius:0 0 22px 22px}
 .hero h1{font-size:34px;font-weight:800}.hero p{margin:6px 0 14px;opacity:.92}
 input,select,textarea,button{font:inherit;color:inherit}
@@ -30,7 +30,7 @@ input,select,textarea{width:100%;padding:12px;border:1px solid var(--ln);border-
 .chip.on{background:var(--ac);color:var(--ax);border-color:var(--ac)}
 .av{width:52px;height:52px;border-radius:14px;background:var(--ac);color:var(--ax);display:grid;place-items:center;font:800 22px "Bricolage Grotesque",system-ui,sans-serif;flex:none}
 .ph{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:8px}
-.tabs{position:fixed;left:0;right:0;bottom:56px;background:var(--cd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--cd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs div{display:flex;max-width:680px;margin:auto}.tab{flex:1;background:none;border:0;padding:13px 4px;color:var(--mu);cursor:pointer}
 .tab[aria-current="true"]{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
 .pick button{font-size:36px;background:none;border:0;color:var(--ln);cursor:pointer;padding:0 3px}.pick .on{color:var(--st)}
@@ -38,6 +38,14 @@ input,select,textarea{width:100%;padding:12px;border:1px solid var(--ln);border-
 .warn{background:#d9a44122;border:1px solid var(--st);border-radius:12px;padding:10px;font-size:14px;margin-bottom:10px}
 .emp{text-align:center;color:var(--mu);padding:22px 8px}
 a{color:var(--ac)}
+.cover{height:190px;background:linear-gradient(135deg,var(--ac),var(--st));border-radius:18px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:14px;color:#fff;margin-bottom:12px}
+.cover h1{text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.badge{display:inline-block;background:var(--st);color:#2f2a27;font:700 12px system-ui,sans-serif;border-radius:99px;padding:3px 10px;margin-left:6px;vertical-align:middle}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.info a,.info div{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:10px;text-align:center;text-decoration:none;font-size:14px}
+.gal{display:flex;gap:8px;overflow-x:auto;margin:8px 0 14px}.gal img{height:120px;border-radius:12px;flex:none}
+.map{width:100%;height:220px;border:0;border-radius:14px;margin:8px 0 12px}
+.open{color:#2e7d4f;font-weight:700}.closed{color:var(--bad);font-weight:700}
 </style>
 </head>
 <body>
@@ -45,7 +53,8 @@ a{color:var(--ac)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <script>
 const SB_URL="https://jedzgtgxqcwdshybjnka.supabase.co",SB_KEY="sb_publishable_og1Ga0573oGQJq0BqNzAUA_sMMJ-XPY";
-const sb=supabase.createClient(SB_URL,SB_KEY);
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+if(location.hash=="#yonetim")setTimeout(()=>{S.view="admin";render()},0);
 const S={rests:[],dishes:[],revs:[],prof:{},user:null,admin:false,rep:[],view:"home",rid:null,cat:"Tümü",q:"",ws:0,msg:"",ok:"",mode:"in",err:""};
 const BAD=new Set(["amk","aq","amq","orospu","piç","pic","göt","got","bok","salak","aptal","mal","ibne","puşt","gerizekalı","şerefsiz","serefsiz"]);
 const STEM=["orospu","yarrak","yarak","sikik","sikti","sikeyim","gerizekal","şerefsiz","serefsiz","amına","amina"];
@@ -70,10 +79,10 @@ async function load(){
     sb.from("reviews").select("*").order("created_at",{ascending:false}).limit(1000),
     sb.from("profiles").select("id,initials")]);
   S.err=a.error?("Veriler yüklenemedi: "+a.error.message):"";
-  S.rests=a.data||[];S.dishes=b.data||[];S.revs=c.data||[];S.prof={};(d.data||[]).forEach(p=>S.prof[p.id]=p.initials);
+  S.rests=(a.data||[]).sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));S.dishes=b.data||[];S.revs=c.data||[];S.prof={};(d.data||[]).forEach(p=>S.prof[p.id]=p.initials);
   S.admin=false;S.rep=[];
-  if(S.user){try{const r=await sb.rpc("is_admin");S.admin=r.data===true;
-    if(S.admin){const rp=await sb.from("reports").select("review_id");S.rep=(rp.data||[]).map(x=>x.review_id)}}catch(e){}}
+  if(S.user){try{const r=await sb.rpc("is_admin");S.admin=r.data===true;if(!S.admin){const q=await sb.from("admins").select("user_id").eq("user_id",S.user.id);S.admin=!!(q.data&&q.data.length)}
+    if(S.admin){const rp=await sb.from("reports").select("review_id");S.rep=(rp.data||[]).map(x=>x.review_id);const up=await sb.from("user_private").select("id,full_name,email");S.priv={};(up.data||[]).forEach(p=>S.priv[p.id]=(p.full_name||"")+" ("+(p.email||"")+")")}}catch(e){}}
   S.loaded=true;render();
 }
 async function init(){
@@ -82,6 +91,7 @@ async function init(){
   load();
 }
 function render(){
+  if(S.view=="admin"&&S.loaded&&!S.admin)S.view=S.user?"home":"acc";
   const T=[["home","Keşfet"],["top","En iyiler"],["write","Yorum yaz"],["acc",S.user?"Hesabım":"Giriş"]];
   if(S.admin)T.push(["admin","Yönetim"]);
   const f={home:homeV,rest:restV,top:topV,write:writeV,acc:accV,admin:adminV}[S.view]||homeV;
@@ -98,22 +108,28 @@ function homeV(){const best=topList().slice(0,3);
 function listH(){const t=S.q.toLocaleLowerCase("tr");
  const l=S.rests.filter(r=>(S.cat=="Tümü"||r.type==S.cat)&&(!t||(r.name+" "+(r.area||"")+" "+dishesOf(r.id).map(d=>d.name).join(" ")).toLocaleLowerCase("tr").includes(t)));
  if(!S.loaded)return`<div class="emp">Yükleniyor…</div>`;if(!l.length)return`<div class="emp">Sonuç yok.</div>`;
- return l.map(r=>{const s=rst(r.id);return`<div class="card row" tabindex="0" onclick="go('rest','${r.id}')" onkeydown="if(event.key=='Enter')go('rest','${r.id}')"><div class="row" style="justify-content:flex-start"><div class="av">${esc((r.name||"?")[0])}</div><div><b>${esc(r.name)}</b><div class="mu">${esc(r.area||"Bitlis")}, ${esc(r.type||"")}</div></div></div><div style="text-align:right"><div class="sc">${s.n?s.avg.toFixed(1):"–"}</div><div class="mu">${s.n} yorum</div></div></div>`}).join("")}
+ return l.map(r=>{const s=rst(r.id);return`<div class="card row" tabindex="0" onclick="go('rest','${r.id}')" onkeydown="if(event.key=='Enter')go('rest','${r.id}')"><div class="row" style="justify-content:flex-start"><div class="av" style="${r.cover_path?`background-image:url(${esc(photoUrl(r.cover_path))});background-size:cover;color:transparent`:""}">${esc((r.name||"?")[0])}</div><div><b>${esc(r.name)}</b>${r.featured?`<span class="badge">⭐ Öne çıkan</span>`:""}<div class="mu">${esc(r.area||"Bitlis")}, ${esc(r.type||"")}</div></div></div><div style="text-align:right"><div class="sc">${s.n?s.avg.toFixed(1):"–"}</div><div class="mu">${s.n} yorum</div></div></div>`}).join("")}
 function renderList(){const e=$("list");if(e)e.innerHTML=listH()}
 function restV(){const r=rOf(S.rid);if(!r)return"";
  const ds=dishesOf(r.id),ids=new Set(ds.map(d=>d.id)),rv=S.revs.filter(x=>ids.has(x.dish_id));
  const map="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.name+" "+(r.area||"")+" Bitlis");
- return`<button class="btn g s" style="margin:14px 0" onclick="go('home')">Geri</button><h1 style="font-size:28px">${esc(r.name)}</h1>
- <div class="mu" style="margin-bottom:6px">${esc(r.area||"Bitlis")}, ${esc(r.type||"")}</div><a href="${map}" target="_blank" rel="noopener">Haritada aç</a>
+ const q=encodeURIComponent(r.name+" "+(r.area||"")+" Bitlis"),s=rst(r.id),ph=rv.filter(x=>x.photo_path).slice(0,12),op=openNow(r);
+ return`<button class="btn g s" style="margin:14px 0" onclick="go('home')">Geri</button>
+ <div class="cover" style="${r.cover_path?`background-image:linear-gradient(transparent 35%,rgba(0,0,0,.65)),url(${esc(photoUrl(r.cover_path))})`:""}"><div><h1 style="font-size:28px">${esc(r.name)}${r.featured?`<span class="badge">⭐ Öne çıkan</span>`:""}</h1><div>${esc(r.area||"Bitlis")} · ${esc(r.type||"")}${r.price_level?" · "+"₺".repeat(r.price_level):""}</div></div></div>
+ <div class="row" style="margin-bottom:6px"><div><span class="sc">${s.n?s.avg.toFixed(1):"–"}</span> <span class="stars">${s.n?stars(s.avg):""}</span> <span class="mu">(${s.n} yorum)</span></div>${op==null?"":`<span class="${op?"open":"closed"}">${op?"Şu an açık":"Şu an kapalı"}</span>`}</div>
+ <div class="info"><div>🕒 ${r.opens&&r.closes?esc(r.opens)+" - "+esc(r.closes):"Saatler yakında"}</div>${r.phone?`<a href="tel:${esc(r.phone)}">📞 Ara</a>`:"<div>📞 Telefon yok</div>"}<a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">🧭 Yol tarifi</a><div>📍 ${esc(r.address||"Adres yakında")}</div></div>
+ <iframe class="map" loading="lazy" title="Harita" src="https://www.google.com/maps?q=${q}&output=embed"></iframe>
+ ${ph.length?`<h2 style="font-size:18px;margin-bottom:6px">Fotoğraflar</h2><div class="gal">${ph.map(x=>`<img loading="lazy" alt="Yemek fotoğrafı" src="${esc(photoUrl(x.photo_path))}">`).join("")}</div>`:""}
  <h2 style="font-size:18px;margin:14px 0 8px">Menü ve puanlar</h2>${r.menu_verified?"":`<div class="warn">Menü bilgisi henüz doğrulanmadı. Yorum yazarken yediğiniz yemeği ekleyin, menü birlikte oluşur.</div>`}
  ${ds.map(d=>{const s=dst(d.id);return`<div class="card row"><div><b>${esc(d.name)}</b><div class="mu">${s.n} yorum</div></div><div style="text-align:right"><div class="stars">${s.n?stars(s.avg):""}</div><div class="sc" style="font-size:20px">${s.n?s.avg.toFixed(1):"–"}</div></div></div>`}).join("")||`<div class="emp">Henüz yemek eklenmedi.</div>`}
  <button class="btn" style="margin:6px 0 16px" onclick="S.wr='${r.id}';go('write')">Bu restorana yorum yaz</button>
  <h2 style="font-size:18px;margin-bottom:8px">Yorumlar</h2>${rv.map(revH).join("")||`<div class="emp">İlk yorumu siz yazın.</div>`}`}
+function openNow(r){if(!r.opens||!r.closes)return null;const n=new Date(),m=n.getHours()*60+n.getMinutes(),f=t=>{const p=t.split(":");return +p[0]*60+ +p[1]},o=f(r.opens),c=f(r.closes);return o<=c?(m>=o&&m<c):(m>=o||m<c)}
 function revH(x){const d=dishOf(x.dish_id);const mine=S.user&&x.user_id==S.user.id;
  return`<div class="card"><div class="row"><b>${esc(d?d.name:"")}</b><span class="stars">${stars(x.rating)}</span></div><div>${esc(x.comment||"")}</div>${x.photo_path?`<img class="ph" loading="lazy" alt="Yemek fotoğrafı" src="${esc(photoUrl(x.photo_path))}">`:""}
  <div class="row" style="margin-top:6px"><span class="mu">${esc(ini(x.user_id))} · ${new Date(x.created_at).toLocaleDateString("tr-TR")}</span>
  ${mine?`<button class="btn g s" onclick="delRev('${x.id}')">Sil</button>`:`<button class="btn g s" onclick="report('${x.id}')">Bildir</button>`}</div></div>`}
-function topV(){const l=topList();return`<div class="hero"><h1>En iyi yemekler</h1><p>Yemek bazlı sıralama</p></div>${l.map((x,i)=>`<div class="card row" onclick="go('rest','${x.r.id}')"><div class="row"><span class="sc" style="width:34px">${i+1}</span><div><b>${esc(x.d.name)}</b><div class="mu">${esc(x.r.name)}, ${x.n} yorum</div></div></div><div class="sc">${x.avg.toFixed(1)}</div></div>`).join("")||`<div class="emp">Henüz puan yok.</div>`}`}
+function topV(){const all=topList(),ns=[...new Set(all.map(x=>x.d.name.toLocaleLowerCase("tr")))].slice(0,10),l=S.dq?all.filter(x=>x.d.name.toLocaleLowerCase("tr")==S.dq):all;return`<div class="hero"><h1>En iyi yemekler</h1><p>Aynı yemeği restoranlar arasında karşılaştırın</p></div><div class="chips"><button class="chip ${S.dq?"":"on"}" onclick="S.dq='';render()">Tümü</button>${ns.map(n=>`<button class="chip ${S.dq==n?"on":""}" data-n="${esc(n)}" onclick="S.dq=this.dataset.n;render()">${esc(n)}</button>`).join("")}</div>${l.map((x,i)=>`<div class="card row" onclick="go('rest','${x.r.id}')"><div class="row"><span class="sc" style="width:34px">${i+1}</span><div><b>${esc(x.d.name)}</b><div class="mu">${esc(x.r.name)}, ${x.n} yorum</div></div></div><div class="sc">${x.avg.toFixed(1)}</div></div>`).join("")||`<div class="emp">Henüz puan yok.</div>`}`}
 function writeV(){
  if(!S.user)return`<div class="hero"><h1>Yorum yaz</h1><p>Yazmak için giriş yapın</p></div><div class="card"><p>Yorum yazmak için hesabınızla giriş yapmanız gerekir.</p><button class="btn" onclick="go('acc')">Giriş yap veya kayıt ol</button></div>`;
  const r=rOf(S.wr)||S.rests[0];if(!r)return`<div class="emp">Yükleniyor…</div>`;
@@ -121,7 +137,7 @@ function writeV(){
  <label>Yemek</label><input id="wd" list="dl" placeholder="Örn. Büryan" maxlength="40"><datalist id="dl">${dishesOf(r.id).map(d=>`<option value="${esc(d.name)}">`).join("")}</datalist>
  <label>Puan</label><div class="pick">${[1,2,3,4,5].map(i=>`<button class="${i<=S.ws?"on":""}" aria-label="${i} yıldız" onclick="S.ws=${i};keep()">★</button>`).join("")}</div>
  <label>Yorum</label><textarea id="wt" maxlength="300" placeholder="Lezzet, porsiyon, servis… Saygılı bir dil kullanın."></textarea>
- <label>Fotoğraf (isteğe bağlı)</label><input id="wf" type="file" accept="image/*">
+ <label>Fotoğraf (isteğe bağlı)</label><label class="btn g" style="display:block;text-align:center;margin:4px 0 10px">📷 Fotoğraf çek<input id="wf" type="file" accept="image/*" capture="environment" hidden onchange="this.parentNode.firstChild.textContent='✅ Fotoğraf hazır'"></label>
  <div class="err">${esc(S.msg)}</div><div class="ok">${esc(S.ok)}</div><button class="btn" id="sb" onclick="submitR()">Yayınla</button>
  <p class="mu">Hakaret, küfür ve argo içeren yorumlar yayınlanmaz. Aynı yemeğe tekrar puan verirseniz önceki yorumunuz güncellenir.</p></div>`}
 function keep(){const d=$("wd")&&$("wd").value,t=$("wt")&&$("wt").value;render();if(d)$("wd").value=d;if(t)$("wt").value=t}
@@ -145,7 +161,7 @@ async function submitR(){
 async function delRev(id){await sb.from("reviews").delete().eq("id",id);await load()}
 async function report(id){if(!S.user){go("acc");return}const r=await sb.from("reports").insert({review_id:id});S.ok=r.error&&r.error.code!="23505"?"":"Bildiriminiz alındı.";render()}
 function accV(){
- if(S.user)return`<div class="hero"><h1>Hesabım</h1><p>${esc(S.user.email)}</p></div><div class="card"><p>Yorumlarınızda yalnızca baş harfleriniz görünür (örneğin <b>${esc(ini(S.user.id))}</b>).</p><button class="btn g" onclick="sb.auth.signOut()">Çıkış yap</button></div>`;
+ if(S.user)return`<div class="hero"><h1>Hesabım</h1><p>${esc(S.user.email)}</p></div><div class="card"><p>Yorumlarınızda yalnızca baş harfleriniz görünür (örneğin <b>${esc(ini(S.user.id))}</b>).</p><button class="btn g" onclick="sb.auth.signOut()">Çıkış yap</button></div><h2 style="font-size:18px;margin:14px 0 8px">Yorumlarım</h2>${S.revs.filter(x=>x.user_id==S.user.id).map(revH).join("")||`<div class="emp">Henüz yorum yazmadınız.</div>`}`;
  const up=S.mode=="up";
  return`<div class="hero"><h1>${up?"Kayıt ol":"Giriş yap"}</h1><p>Yorum ve puan vermek için hesap gerekir.</p></div><div class="card">
  ${up?`<label>Ad soyad (yorumlarda yalnızca baş harfler görünür)</label><input id="an" autocomplete="name">`:""}
@@ -165,19 +181,29 @@ async function signUp(){const n=$("an").value.trim(),e=$("ae").value.trim(),p=$(
  if(r.error){S.msg=r.error.message;S.ok="";return render()}
  if(!r.data.session){S.msg="";S.ok="Doğrulama bağlantısını e-postanıza gönderdik. Bağlantıya tıkladıktan sonra giriş yapın.";S.mode="in";render()}
  else go("home")}
+let ed="";
 function adminV(){
- const rep=new Set(S.rep),l=S.revs.filter(x=>rep.has(x.id));
- const card=x=>`<div class="card"><b>${esc((dishOf(x.dish_id)||{}).name||"")}</b> <span class="stars">${stars(x.rating)}</span><div>${esc(x.comment||"")}</div><div class="row" style="margin-top:6px"><span class="mu">${esc(ini(x.user_id))}</span><button class="btn g s" onclick="delRev('${x.id}')">Yorumu sil</button></div></div>`;
- return`<div class="hero"><h1>Yönetim</h1><p>${S.revs.length} yorum</p></div>
- <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Restoran ekle</h2><label>Restoran adı</label><input id="rn"><label>Mahalle veya ilçe</label><input id="ra" placeholder="Merkez">
- <label>Mutfak türü</label><input id="rt" placeholder="Örn. Kebap ve ocakbaşı"><label>Adres (isteğe bağlı)</label><input id="radr">
- <div class="err">${esc(S.msg)}</div><div class="ok">${esc(S.ok)}</div><button class="btn" onclick="addRest()">Restoranı ekle</button></div>
+ const rep=new Set(S.rep),l=S.revs.filter(x=>rep.has(x.id)),r=rOf(ed)||{},P=S.priv||{};
+ const card=x=>`<div class="card"><b>${esc((dishOf(x.dish_id)||{}).name||"")}</b> <span class="stars">${stars(x.rating)}</span><div>${esc(x.comment||"")}</div><div class="row" style="margin-top:6px"><span class="mu">${esc(P[x.user_id]||ini(x.user_id))}</span><button class="btn g s" onclick="delRev('${x.id}')">Sil</button></div></div>`;
+ const f=(id,lb,v,t)=>`<label>${lb}</label><input id="${id}" type="${t||"text"}" value="${esc(v||"")}">`;
+ return`<div class="hero"><h1>Yönetim</h1><p>${S.rests.length} restoran, ${S.revs.length} yorum</p></div>
+ <div class="card"><h2 style="font-size:18px;margin-bottom:8px">Restoran ekle veya düzenle</h2>
+ <label>Düzenlenecek restoran</label><select id="es" onchange="ed=this.value;render()"><option value="">Yeni restoran ekle</option>${S.rests.map(x=>`<option value="${x.id}" ${x.id==ed?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+ ${f("rn","Restoran adı",r.name)}${f("ra","Mahalle veya ilçe",r.area)}${f("rt","Mutfak türü",r.type)}${f("radr","Adres",r.address)}${f("rp","Telefon",r.phone,"tel")}
+ <div class="row"><div style="flex:1">${f("ro","Açılış",r.opens,"time")}</div><div style="flex:1">${f("rc","Kapanış",r.closes,"time")}</div></div>
+ <label>Fiyat düzeyi</label><select id="rl">${[0,1,2,3].map(i=>`<option value="${i}" ${(r.price_level||0)==i?"selected":""}>${i?"₺".repeat(i):"Belirtilmedi"}</option>`).join("")}</select>
+ <label><input type="checkbox" id="rf" ${r.featured?"checked":""} style="width:auto;margin-right:8px">⭐ Öne çıkan restoran</label>
+ <label style="display:block;margin-top:8px">Kapak fotoğrafı</label><input id="rph" type="file" accept="image/*">
+ <div class="err">${esc(S.msg)}</div><div class="ok">${esc(S.ok)}</div><button class="btn" onclick="saveRest()">Kaydet</button></div>
  <h2 style="font-size:18px;margin-bottom:8px">Bildirilen yorumlar</h2>${l.map(card).join("")||`<div class="emp">Bildirilen yorum yok.</div>`}
- <h2 style="font-size:18px;margin:16px 0 8px">Tüm yorumlar</h2>${S.revs.map(card).join("")}`}
-async function addRest(){const n=$("rn").value.trim();
+ <h2 style="font-size:18px;margin:16px 0 8px">Tüm yorumlar</h2>${S.revs.map(card).join("")||`<div class="emp">Henüz yorum yok.</div>`}`}
+async function saveRest(){const n=$("rn").value.trim();
  if(n.length<2){S.msg="Restoran adını yazın.";S.ok="";return render()}
- const r=await sb.from("restaurants").insert({name:n,area:$("ra").value.trim()||"Merkez",type:$("rt").value.trim()||"Restoran",address:$("radr").value.trim()||null});
- if(r.error){S.msg="Eklenemedi: "+r.error.message;S.ok=""}else{S.msg="";S.ok="Restoran eklendi: "+n}
+ const d={name:n,area:$("ra").value.trim()||"Merkez",type:$("rt").value.trim()||"Restoran",address:$("radr").value.trim()||null,phone:$("rp").value.trim()||null,opens:$("ro").value||null,closes:$("rc").value||null,price_level:+$("rl").value||null,featured:$("rf").checked};
+ const f=$("rph").files[0];
+ if(f){try{const b=await shrink(f),p=S.user.id+"/kapak-"+Date.now()+".jpg",u=await sb.storage.from("photos").upload(p,b,{contentType:"image/jpeg"});if(!u.error)d.cover_path=p}catch(e){}}
+ const r=ed?await sb.from("restaurants").update(d).eq("id",ed):await sb.from("restaurants").insert(d);
+ if(r.error){S.msg="Kaydedilemedi: "+r.error.message;S.ok=""}else{S.msg="";S.ok="Kaydedildi: "+n}
  await load()}
 init();
 </script>
